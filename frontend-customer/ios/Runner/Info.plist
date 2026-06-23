@@ -54,8 +54,6 @@
 	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
-	<key>MBXAccessToken</key>
-	<string>pk.eyJ1IjoiZWxsaWUxMiIsImEiOiJjbWVsYmM2dTYwZWphMmpweWExMnRqYjd1In0.kwAsMA1IJCbgR4T1zpxU6Q</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Xicar needs access to your camera to take a profile photo.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>

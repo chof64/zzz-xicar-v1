@@ -1,4 +1,0 @@
-- Modernized active booking card with Material icons (no emojis)
-- Removed distracting pulsing animation from booking card
-- Fixed back button on booking screen returning to a stale fare overlay
-- Stability improvements

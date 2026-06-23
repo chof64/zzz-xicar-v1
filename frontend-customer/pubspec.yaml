@@ -69,20 +69,11 @@ flutter:
   uses-material-design: true
   
   assets:
-    - assets/sounds/driver_arrived.wav
     - lib/images/logo.png
     - lib/images/appicon.png
-    - assets/images/user updated.png
-    - assets/images/taxiicon.jpg
-    - assets/images/suvicon.png
-    - assets/images/car.png
-    - assets/images/carmarker.png
-    - assets/images/NEWCARMARKER.png
     - assets/images/mainlogo.png
     - assets/images/userlocationicon.png
-    - assets/images/driver.glb
     - assets/images/driver logo.png
-    - assets/images/driver logo copy.png
     - assets/images/gcash.png
     - assets/images/maya.png
     - assets/images/card_icon.png
@@ -90,12 +81,10 @@ flutter:
     - assets/images/Car loading page.json
     - assets/images/LoadingAnimation.json
     - assets/images/xicar_splash.mp4
-    - assets/images/banner.png
     - assets/images/successreferral.json
     - assets/images/failedreferral.json
     - assets/images/Share.json
     - assets/images/customersupport.json
-    - assets/images/empty_ghost.json
     - assets/images/newloading.json
     - assets/images/Welcome_Animation.json
     - assets/images/update.json
@@ -107,8 +96,6 @@ flutter:
     - assets/images/caricon/left.png
     - assets/images/caricon/right.png
     - assets/images/HbK5GeieKT.json
-    - Car loading page.json
-    - Car animation.json
     - lib/images/ken.jpg
     - lib/images/ellie.jpg
 
