@@ -1,0 +1,6 @@
+<?xm    <string name="mapbox_access_token">pk.eyJ1IjoiZWxsaWUxMiIsImEiOiJjbWdicWR4NTUxNjk4Mmlxd2R6djkzY3l3In0.FdjMzzBOidceAcf5Dt_MkQ</string> version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Add your Mapbox access token here -->
+    <!-- Get it from: https://account.mapbox.com/ -->
+    <string name="mapbox_access_token">pk.eyJ1IjoiZWxsaWUxMiIsImEiOiJjbWVsYmM2dTYwZWphMmpweWExMnRqYjd1In0.kwAsMA1IJCbgR4T1zpxU6Q</string>
+</resources>

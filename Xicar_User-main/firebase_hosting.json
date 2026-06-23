@@ -1,0 +1,16 @@
+{
+  "hosting": {
+    "public": "web_tracker",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "rewrites": [
+      {
+        "source": "/track/**",
+        "destination": "/index.html"
+      }
+    ]
+  }
+}

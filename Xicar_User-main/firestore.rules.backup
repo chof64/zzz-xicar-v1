@@ -1,0 +1,5585 @@
+rules_version = '2';
+
+
+
+
+
+
+
+service cloud.firestore {
+
+
+
+
+
+
+
+  match /databases/{database}/documents {
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    // helper: non-empty string check
+
+
+
+
+
+
+
+    function isNonEmptyString(val) {
+
+
+
+
+
+
+
+      return val is string && val.size() > 0;
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    // Helper: check if user is admin (has role "admin" in Admin collection)
+
+
+
+
+
+
+
+    function isAdmin() {
+
+
+
+
+
+
+
+      return request.auth != null &&
+
+
+
+
+
+
+
+             exists(/databases/$(database)/documents/Admin/$(request.auth.uid)) &&
+
+
+
+
+
+
+
+             get(/databases/$(database)/documents/Admin/$(request.auth.uid)).data.get('role', '') == "admin";
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    // GLOBAL ADMIN RULE: Admin users have full access to ALL documents
+
+
+
+
+
+
+
+    match /{document=**} {
+
+
+
+
+
+
+
+      allow read, write: if isAdmin();
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    // Allow all authenticated users to read basic collections
+
+
+
+
+
+
+
+    match /riders/{userId} {
+      // Allow unauthenticated reads for login verification (checking if email/phone exists)
+      // Allow authenticated reads for all other cases
+      allow read: if true;
+    }
+    
+    // 🔥 Drivers Saved Cards - each driver can only access their own cards
+    match /driversSavedCards/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+      
+      match /cards/{cardId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    match /users/{userId} {
+
+
+
+
+
+
+
+      allow read: if request.auth != null;
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    match /RidersLocation/{userId} {
+
+
+
+
+
+
+
+      allow read: if request.auth != null;
+
+
+
+
+
+
+
+    }
+
+
+
+    
+
+    // AccountDeletionRequests Collection Rules - Apple App Store Compliance
+
+    match /AccountDeletionRequests/{userId} {
+
+      // Allow authenticated users to create their own deletion request
+
+      allow create: if request.auth != null && request.auth.uid == userId;
+
+      
+
+      // Allow users to read and update their own deletion request (to cancel it)
+
+      allow read, update: if request.auth != null && request.auth.uid == userId;
+
+      
+
+      // Prevent deletion - keep all deletion requests for audit/compliance
+
+      allow delete: if false;
+
+      
+
+      // ADMIN ACCESS: Allow admins to read and update all deletion requests
+
+      allow read, write: if isAdmin();
+
+    }
+
+
+
+    // SafetyHub Collection Rules
+
+
+
+    match /SafetyHub/{rideId} {
+
+
+
+      // Allow any authenticated user to create a safety report
+
+
+
+      allow create: if request.auth != null;
+
+
+
+      
+
+
+
+      // Allow users to read their own reports or reports where they're the driver
+
+
+
+      allow read: if request.auth != null;
+
+
+
+      
+
+
+
+      // Allow updates to status field only
+
+
+
+      allow update: if request.auth != null;
+
+
+
+      
+
+
+
+      // Prevent deletion - keep all safety reports for records
+
+
+
+      allow delete: if false;
+
+
+
+    }
+
+
+
+    
+
+
+
+    // DriverCleanliness Collection Rules
+
+
+
+    match /DriverCleanliness/{driverUid} {
+
+
+
+      // Allow any authenticated user to create/update driver cleanliness parent document
+
+
+
+      allow create, update: if request.auth != null;
+
+
+
+      
+
+
+
+      // Allow users to read driver cleanliness info
+
+
+
+      allow read: if request.auth != null;
+
+
+
+      
+
+
+
+      // Prevent deletion - keep all ratings for records
+
+
+
+      allow delete: if false;
+
+
+
+      
+
+
+
+      // Subcollection for individual cleanliness ratings
+
+
+
+      match /ratings/{bookingId} {
+
+
+
+        // Allow any authenticated user to create/update cleanliness ratings
+
+
+
+        allow create, update: if request.auth != null;
+
+
+
+        
+
+
+
+        // Allow users to read individual ratings
+
+
+
+        allow read: if request.auth != null;
+
+
+
+        
+
+
+
+        // Prevent deletion - keep all ratings for records
+
+
+
+        allow delete: if false;
+
+
+
+      }
+
+
+
+    }
+
+
+
+    // PromotionOrDiscount collection: for admin-created promotions - ADDED!
+
+
+
+
+
+
+
+    match /PromotionOrDiscount/{promotionId} {
+
+
+
+
+
+
+
+      // Only admins can create, update, and delete promotions
+
+
+
+
+
+
+
+      allow create, update, delete: if isAdmin();
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // Allow all authenticated users to read promotions (for customer app usage)
+
+
+
+
+
+
+
+      allow read: if request.auth != null;
+
+
+
+
+
+
+
+    }
+
+
+
+    // Users subcollections: transactions (wallet top-ups and fee payments)
+
+
+
+    match /users/{userId}/transactions/{transactionId} {
+
+
+
+      // Allow authenticated users to create transaction records in their own subcollection
+
+
+
+      allow create: if request.auth != null && request.auth.uid == userId;
+
+
+
+      
+
+
+
+      // Allow users to read only their own transaction records
+
+
+
+      allow read: if request.auth != null && request.auth.uid == userId;
+
+
+
+      
+
+
+
+      // Transactions are immutable - no updates or deletes allowed
+
+
+
+      allow update, delete: if false;
+
+
+
+      
+
+
+
+      // ADMIN ACCESS: Allow admins to read all transaction records
+
+
+
+      allow read, write: if isAdmin();
+
+
+
+    }
+
+
+
+
+
+
+
+    // Allow users to query/list their own transactions subcollection
+
+
+
+    match /users/{userId}/transactions {
+
+
+
+      allow read: if request.auth != null && request.auth.uid == userId;
+
+
+
+    }
+
+
+
+    
+
+
+
+    // Linked E-Wallets subcollection: for storing user's linked GCash/Maya accounts
+
+
+
+    match /users/{userId}/linked_ewallets/{walletId} {
+
+
+
+      // Allow users to create, read, update, and delete their own linked wallets
+
+
+
+      allow create, read, update, delete: if request.auth != null && request.auth.uid == userId;
+
+
+
+      
+
+
+
+      // ADMIN ACCESS: Allow admins to read all linked wallets
+
+
+
+      allow read: if isAdmin();
+
+
+
+    }
+
+
+
+    
+
+
+
+    // SavedPlaces collection: for storing user's recent and favorite locations
+
+
+
+    match /savedPlaces/{userId} {
+
+
+
+      // Allow users to read, create, and update only their own saved places
+
+
+
+      allow read, create, update: if request.auth != null && request.auth.uid == userId;
+
+
+
+      
+
+
+
+      // Validate data structure: must have 'recent' and 'favorites' arrays
+
+
+
+      allow write: if request.auth != null && 
+
+
+
+                      request.auth.uid == userId &&
+
+
+
+                      request.resource.data.keys().hasAll(['recent', 'favorites']) &&
+
+
+
+                      request.resource.data.recent is list &&
+
+
+
+                      request.resource.data.favorites is list;
+
+
+
+      
+
+
+
+      // Prevent deletion - keep saved places
+
+
+
+      allow delete: if false;
+
+
+
+      
+
+
+
+      // ADMIN ACCESS: Allow admins to read all saved places
+
+
+
+      allow read: if isAdmin();
+
+
+
+    }
+
+
+
+    
+
+
+
+    // SavedRides collection: for storing user's saved ride configurations
+
+
+
+    match /savedRides/{userId} {
+
+
+
+      // Allow users to read, create, update, and delete only their own saved rides
+
+
+
+      allow read, create, update, delete: if request.auth != null && request.auth.uid == userId;
+
+
+
+      
+
+
+
+      // Validate data structure: must have 'rides' array
+
+
+
+      allow write: if request.auth != null && 
+
+
+
+                      request.auth.uid == userId &&
+
+
+
+                      request.resource.data.keys().hasAll(['rides']) &&
+
+
+
+                      request.resource.data.rides is list;
+
+
+
+      
+
+
+
+      // ADMIN ACCESS: Allow admins to read all saved rides
+
+
+
+      allow read: if isAdmin();
+
+
+
+    }
+
+
+
+    
+
+
+
+    // Users collection: for admin users and user profiles
+
+
+
+
+
+
+
+    match /users/{userId} {
+
+
+
+
+
+
+
+      // Allow authenticated users to create their own user document
+
+
+
+
+
+
+
+      allow create: if request.auth != null && request.auth.uid == userId;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // Allow users to read and update their own document
+
+
+
+
+
+
+
+      allow read, update: if request.auth != null && request.auth.uid == userId;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // Allow all authenticated users to read basic user info (for admin features)
+
+
+
+
+
+
+
+      allow read: if request.auth != null;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // Allow unauthenticated reads for phone number validation during signup
+
+
+
+
+
+
+
+      allow read: if request.auth == null;
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    // Riders collection: each rider doc id should be the auth uid
+
+
+
+
+
+
+
+    match /riders/{userId} {
+
+
+
+
+
+
+
+      // Allow ANY authenticated user to read ALL rider documents (for the riders page)
+
+
+
+
+
+
+
+      allow read: if request.auth != null;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // Allow unauthenticated reads for phone number validation during registration
+
+
+
+
+
+
+
+      allow read: if request.auth == null;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // ADMIN ACCESS: Allow admins to write all rider documents
+
+
+
+
+
+
+
+      allow write: if isAdmin();
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // Create: only authenticated user may create a document whose id == auth.uid
+
+
+
+
+
+
+
+      // and the request must include uid, plus required fields.
+
+
+
+
+
+
+
+      allow create: if request.auth != null
+
+
+
+
+
+
+
+        && request.auth.uid == request.resource.data.uid
+
+
+
+
+
+
+
+        && request.resource.data.uid == userId
+
+
+
+
+
+
+
+        && isNonEmptyString(request.resource.data.firstName)
+
+
+
+
+
+
+
+        && isNonEmptyString(request.resource.data.lastName)
+
+
+
+
+
+
+
+        && isNonEmptyString(request.resource.data.email);
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      // Owner can read/update/delete their own document
+
+
+
+
+
+
+
+      allow read, update, delete: if request.auth != null && request.auth.uid == userId;
+
+
+
+
+
+
+
+    }
+
+
+
+    
+
+
+
+  // CancellationFees collection: track cancellation fees for users and drivers
+
+
+
+match /CancellationFees/{userId} {
+
+
+
+  // Allow authenticated users to read their own cancellation fees
+
+
+
+  allow read: if request.auth != null && request.auth.uid == userId;
+
+
+
+  
+
+
+
+  // Allow ANY authenticated user to create/update cancellation fees (for themselves OR drivers)
+
+
+
+  // This is needed because when a user cancels, they create fees for BOTH themselves AND the driver
+
+
+
+  allow create, update: if request.auth != null;
+
+
+
+  
+
+
+
+  // Allow users to delete their own cancellation fees (when paying)
+
+
+
+  allow delete: if request.auth != null && request.auth.uid == userId;
+
+
+
+      
+
+
+
+  // Subcollection for individual fee records
+
+
+
+  match /fees/{feeId} {
+
+
+
+    // Allow authenticated users to read their own fee records
+
+
+
+    allow read: if request.auth != null && request.auth.uid == userId;
+
+
+
+    
+
+
+
+    // Allow ANY authenticated user to create fee records (for user or driver during cancellation)
+
+
+
+    allow create: if request.auth != null;
+
+
+
+    
+
+
+
+    // No updates or deletes allowed (immutable records)
+
+
+
+    allow update, delete: if false;
+
+
+
+  }
+
+
+
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    // RidersRegistration collection: detailed registration information
+
+
+
+
+
+
+
+    match /RidersRegistration/{userId} {
+
+
+
+
+
+
+
+      // Create: only authenticated user may create a document whose id == auth.uid
+
+
+
+
+
+
+
+      // and the request must include required registration fields.
+
+
+
+
+
+
+
+      allow create: if request.auth != null
+
+
+
+
+
+
+
+        && request.auth.uid == userId
+
+
+
+
+
+
+
+        && isNonEmptyString(request.resource.data.fullName)
+
+
+
+
+
+
+
+        && isNonEmptyString(request.resource.data.email)
+
+
+
+
+
+
+
+        && isNonEmptyString(request.resource.data.phone)
+
+
+
+
+
+
+
+        && isNonEmptyString(request.resource.data.homeAddress)
+
+
+
+
+
+
+
+        && isNonEmptyString(request.resource.data.vehicleType)
+
+
+
+
+
+
+
+        && isNonEmptyString(request.resource.data.vehicleModel)
+
+
+
+
+
+
+
+        && isNonEmptyString(request.resource.data.plateNumber)
+
+
+
+
+
+
+
+        && isNonEmptyString(request.resource.data.licenseNumber)
+
+
+
+
+
+
+
+        && isNonEmptyString(request.resource.data.emergencyContact)
+
+
+
+
+
+
+
+        && isNonEmptyString(request.resource.data.emergencyPhone)
+
+
+
+
+
+
+
+        && request.resource.data.status == "pending";
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      // Owner can read/update/delete their own document
+
+
+
+
+
+
+
+      allow read, update, delete: if request.auth != null && request.auth.uid == userId;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // Allow ANY authenticated user to read ALL registration documents (for admin)
+
+
+
+
+
+
+
+      allow read: if request.auth != null;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // ADMIN ACCESS: Allow admins to write all registration documents
+
+
+
+
+
+
+
+      allow write: if isAdmin();
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   // Admin collection: for admin users
+
+
+
+
+
+
+
+    match /Admin/{userId} {
+
+
+
+
+
+
+
+      // Allow authenticated users to create their own admin document
+
+
+
+
+
+
+
+      allow create: if request.auth != null && request.auth.uid == userId;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // Allow users to read and update their own document
+
+
+
+
+
+
+
+      allow read, update: if request.auth != null && request.auth.uid == userId;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // Allow all authenticated users to read admin info (for admin features)
+
+
+
+
+
+
+
+      allow read: if request.auth != null;
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   // Bookers collection: each booker doc id should be the auth uid
+
+
+
+
+
+
+
+    match /bookers/{userId} {
+
+
+
+
+
+
+
+      // Create: only authenticated user may create a document whose id == auth.uid
+
+
+
+
+
+
+
+      // and the request must include uid and role == "booker", plus required fields.
+
+
+
+
+
+
+
+      allow create: if request.auth != null
+
+
+
+
+
+
+
+        && request.auth.uid == request.resource.data.uid
+
+
+
+
+
+
+
+        && request.resource.data.uid == userId
+
+
+
+
+
+
+
+        && request.resource.data.role in ["booker", "admin"]
+
+
+
+
+
+
+
+        && isNonEmptyString(request.resource.data.fullName)
+
+
+
+
+
+
+
+        && isNonEmptyString(request.resource.data.email);
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      // Owner can read/update/delete their own document
+
+
+
+
+
+
+
+      allow read, update, delete: if request.auth != null && request.auth.uid == userId;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // Allow ANY authenticated user to read ALL booker documents (for admin dashboard)
+
+
+
+
+
+
+
+      allow read: if request.auth != null;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // ADMIN ACCESS: Allow admins to read all booker documents
+
+
+
+
+
+
+
+      allow read: if isAdmin();
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    // RidersLocation collection: allow riders to write their own location data
+
+
+
+
+
+
+
+    // and allow ALL authenticated users to read rider locations (for map display)
+
+
+
+
+
+
+
+    match /RidersLocation/{userId} {
+
+
+
+
+
+
+
+      // Allow authenticated riders to create/update their own location document
+
+
+
+
+
+
+
+      allow create, update: if request.auth != null && request.auth.uid == userId;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // Allow ALL authenticated users to read rider locations
+
+
+
+
+
+
+
+      // This enables bookers to see available riders on the map
+
+
+
+
+
+
+
+      allow read: if request.auth != null;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // ADMIN ACCESS: Allow admins full access
+
+
+
+
+
+
+
+      allow read, write: if isAdmin();
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    // riders_location collection: allow riders to write their own location data
+
+
+
+
+
+
+
+    // (lowercase version used in the app)
+
+
+
+
+
+
+
+    match /riders_location/{userId} {
+
+
+
+
+
+
+
+      // Allow authenticated riders to create/update their own location document
+
+
+
+
+
+
+
+      allow create, update: if request.auth != null && request.auth.uid == userId;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // Allow ALL authenticated users to read rider locations
+
+
+
+
+
+
+
+      // This enables bookers to see available riders on the map
+
+
+
+
+
+
+
+      allow read: if request.auth != null;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // ADMIN ACCESS: Allow admins full access
+
+
+
+
+
+
+
+      allow read, write: if isAdmin();
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    // CustomerOrders collection: store ride requests/orders
+
+
+
+
+
+
+
+    match /CustomerOrders/{orderId} {
+
+
+
+
+
+
+
+      // Allow ANY authenticated user to create orders (simplified)
+
+
+
+
+
+
+
+      allow create: if request.auth != null;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // Allow ANY authenticated user to read and update orders
+
+
+
+
+
+
+
+      // This allows both customers and riders to access orders
+
+
+
+
+
+
+
+      allow read, update: if request.auth != null;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // ADMIN ACCESS: Allow admins full access
+
+
+
+
+
+
+
+      allow read, write: if isAdmin();
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    // Bookings collection: store ride bookings
+
+
+
+
+
+
+
+    match /bookings/{bookingId} {
+
+
+
+
+
+
+
+      // Allow authenticated users to read all bookings (for listing and queries)
+
+
+
+
+
+
+
+      allow read: if request.auth != null;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // Allow authenticated users to create bookings
+
+
+
+
+
+
+
+      allow create: if request.auth != null;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // Allow the booker, assigned rider, OR rider updating their OWN bookings to update
+
+
+
+
+
+
+
+      // This includes: accepting bookings, updating queued to accepted, status changes
+
+
+
+
+
+
+
+      allow update: if request.auth != null && 
+
+
+
+
+
+
+
+        (request.auth.uid == resource.data.userId || 
+
+
+
+
+
+
+
+         request.auth.uid == resource.data.riderId ||
+
+
+
+
+
+
+
+         request.auth.uid == request.resource.data.riderId ||
+
+
+
+
+
+
+
+         (resource.data.riderId == null || resource.data.riderId == ''));
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // Allow users to delete their own bookings
+
+
+
+
+
+
+
+      allow delete: if request.auth != null && request.auth.uid == resource.data.userId;
+
+
+
+
+
+
+
+         
+
+
+
+
+
+
+
+      // ADMIN ACCESS: Allow admins full access to all bookings
+
+
+
+
+
+
+
+      allow write: if isAdmin();
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    // Allow users to query/list their own bookings (for "get user bookings")
+
+
+
+
+
+
+
+    match /bookings {
+
+
+
+
+
+
+
+      allow read: if request.auth != null;
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    // RecentDestinations collection: store user's recent destination history
+
+
+
+
+
+
+
+    match /recentDestinations/{destinationId} {
+
+
+
+
+
+
+
+      // Allow authenticated users to create destination records
+
+
+
+
+
+
+
+      allow create: if request.auth != null;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // Allow users to read only their own destination records
+
+
+
+
+
+
+
+      allow read: if request.auth != null && request.auth.uid == resource.data.userId;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // Allow users to update their own destination records
+
+
+
+
+
+
+
+      allow update: if request.auth != null && request.auth.uid == resource.data.userId;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // Allow users to delete their own destination records
+
+
+
+
+
+
+
+      allow delete: if request.auth != null && request.auth.uid == resource.data.userId;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // ADMIN ACCESS: Allow admins to read all destination records
+
+
+
+
+
+
+
+      allow read, write: if isAdmin();
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    // Allow users to query/list their own destinations
+
+
+
+
+
+
+
+    match /recentDestinations {
+
+
+
+
+
+
+
+      allow read: if request.auth != null;
+
+
+
+
+
+
+
+    }
+
+
+
+    
+
+
+
+    // EmergencyContacts collection: for storing user's emergency contacts
+
+
+
+
+
+
+
+    match /EmergencyContacts/{userId} {
+
+
+
+
+
+
+
+      // Allow users to create/read/update/delete their own emergency contacts document
+
+
+
+
+
+
+
+      allow create: if request.auth != null && request.auth.uid == userId;
+
+
+
+
+
+
+
+      allow read, update, delete: if request.auth != null && request.auth.uid == userId;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // ADMIN ACCESS: Allow admins full access
+
+
+
+
+
+
+
+      allow read, write: if isAdmin();
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    // SavedCards collection: store user's saved payment cards
+
+
+
+
+
+
+
+    match /savedCards/{cardId} {
+
+
+
+
+
+
+
+      // Allow authenticated users to create card records
+
+
+
+
+
+
+
+      allow create: if request.auth != null;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // Allow users to read only their own card records
+
+
+
+
+
+
+
+      allow read: if request.auth != null && request.auth.uid == resource.data.userId;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // Allow users to update their own card records
+
+
+
+
+
+
+
+      allow update: if request.auth != null && request.auth.uid == resource.data.userId;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // Allow users to delete their own card records
+
+
+
+
+
+
+
+      allow delete: if request.auth != null && request.auth.uid == resource.data.userId;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // ADMIN ACCESS: Allow admins to read all card records
+
+
+
+
+
+
+
+      allow read, write: if isAdmin();
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    // Allow users to query/list their own saved cards
+
+
+
+
+
+
+
+    match /savedCards {
+
+
+
+
+
+
+
+      allow read: if request.auth != null;
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    // Users subcollections: saved_cards
+
+
+
+
+
+
+
+    match /users/{userId}/saved_cards/{cardId} {
+
+
+
+
+
+
+
+      // Allow authenticated users to create card records in their own subcollection
+
+
+
+
+
+
+
+      allow create: if request.auth != null && request.auth.uid == userId;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // Allow users to read only their own card records
+
+
+
+
+
+
+
+      allow read: if request.auth != null && request.auth.uid == userId;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // Allow users to update their own card records
+
+
+
+
+
+
+
+      allow update: if request.auth != null && request.auth.uid == userId;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // Allow users to delete their own card records
+
+
+
+
+
+
+
+      allow delete: if request.auth != null && request.auth.uid == userId;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // ADMIN ACCESS: Allow admins to read all card records
+
+
+
+
+
+
+
+      allow read, write: if isAdmin();
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    // Allow users to query/list their own saved cards subcollection
+
+
+
+
+
+
+
+    match /users/{userId}/saved_cards {
+
+
+
+
+
+
+
+      allow read: if request.auth != null && request.auth.uid == userId;
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    // Users subcollections: booking_history (recent destinations)
+
+
+
+
+
+
+
+    match /users/{userId}/booking_history/{historyId} {
+
+
+
+
+
+
+
+      // Allow authenticated users to create history records in their own subcollection
+
+
+
+
+
+
+
+      allow create: if request.auth != null && request.auth.uid == userId;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // Allow users to read only their own history records
+
+
+
+
+
+
+
+      allow read: if request.auth != null && request.auth.uid == userId;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // Allow users to update their own history records
+
+
+
+
+
+
+
+      allow update: if request.auth != null && request.auth.uid == userId;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // Allow users to delete their own history records
+
+
+
+
+
+
+
+      allow delete: if request.auth != null && request.auth.uid == userId;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // ADMIN ACCESS: Allow admins to read all history records
+
+
+
+
+
+
+
+      allow read, write: if isAdmin();
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    // Allow users to query/list their own booking history subcollection
+
+
+
+
+
+
+
+    match /users/{userId}/booking_history {
+
+
+
+
+
+
+
+      allow read: if request.auth != null && request.auth.uid == userId;
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+    match /RiderHistory/{historyId} {
+
+
+
+
+
+
+
+      // Allow authenticated users to create history records
+
+
+
+
+
+
+
+      allow create: if request.auth != null;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // Allow riders to read only their own history records
+
+
+
+
+
+
+
+      allow read: if request.auth != null && request.auth.uid == resource.data.riderId;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // Allow riders to update their own history (for status updates, completion, etc.)
+
+
+
+
+
+
+
+      allow update: if request.auth != null && request.auth.uid == resource.data.riderId;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // ADMIN ACCESS: Allow admins to read all history
+
+
+
+
+
+
+
+      allow read, write: if isAdmin();
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    // UserHistory collection: store user's ride history for later viewing
+
+
+
+
+
+
+
+    match /UserHistory/{historyId} {
+
+
+
+
+
+
+
+      // Allow authenticated users to create history records
+
+
+
+
+
+
+
+      allow create: if request.auth != null;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // Allow users to read only their own history records
+
+
+
+
+
+
+
+      allow read: if request.auth != null && request.auth.uid == resource.data.userId;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // Optionally allow users to update their own history (for ratings, etc.)
+
+
+
+
+
+
+
+      allow update: if request.auth != null && request.auth.uid == resource.data.userId;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // ADMIN ACCESS: Allow admins to read all history
+
+
+
+
+
+
+
+      allow read, write: if isAdmin();
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    // CustomerHistory collection: store customer's booking history
+
+
+
+
+
+
+
+    match /CustomerHistory/{historyId} {
+
+
+
+
+
+
+
+      // Allow authenticated users to create history records
+
+
+
+
+
+
+
+      allow create: if request.auth != null;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // Allow customers to read only their own history records
+
+
+
+
+
+
+
+      allow read: if request.auth != null && request.auth.uid == resource.data.customerId;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // Allow customers to update their own history (for ratings, etc.)
+
+
+
+
+
+
+
+      allow update: if request.auth != null && request.auth.uid == resource.data.customerId;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // ADMIN ACCESS: Allow admins to read all history
+
+
+
+
+
+
+
+      allow read, write: if isAdmin();
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    // Ride requests/bookings collection
+
+
+
+
+
+
+
+    match /rideRequests/{requestId} {
+
+
+
+
+
+
+
+      // Allow authenticated users to create ride requests
+
+
+
+
+
+
+
+      allow create: if request.auth != null;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // Allow the requester and assigned rider to read/update
+
+
+
+
+
+
+
+      allow read, update: if request.auth != null && 
+
+
+
+
+
+
+
+        (request.auth.uid == resource.data.bookerId || 
+
+
+
+
+
+
+
+         request.auth.uid == resource.data.riderId);
+
+
+
+
+
+
+
+         
+
+
+
+
+
+
+
+      // ADMIN ACCESS: Allow admins full access
+
+
+
+
+
+
+
+      allow read, write: if isAdmin();
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    // Chat/messaging between riders and bookers
+
+
+
+
+
+
+
+    match /chats/{chatId} {
+
+
+
+
+
+
+
+      allow read, write: if request.auth != null && 
+
+
+
+
+
+
+
+        request.auth.uid in resource.data.participants;
+
+
+
+
+
+
+
+        
+
+
+
+
+
+
+
+      // ADMIN ACCESS: Allow admins to monitor chats
+
+
+
+
+
+
+
+      allow read: if isAdmin();
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    // Notifications collection for push notifications
+
+
+
+
+
+
+
+    match /notifications/{notificationId} {
+
+
+
+
+
+
+
+      // Allow authenticated users to create notifications
+
+
+
+
+
+
+
+      allow create: if request.auth != null;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // Allow users to read only their own notifications
+
+
+
+
+
+
+
+      allow read: if request.auth != null && request.auth.uid == resource.data.userId;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // Allow users to update their own notifications (mark as read, etc.)
+
+
+
+
+
+
+
+      allow update: if request.auth != null && request.auth.uid == resource.data.userId;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // Allow users to delete their own notifications
+
+
+
+
+
+
+
+      allow delete: if request.auth != null && request.auth.uid == resource.data.userId;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // ADMIN ACCESS: Allow admins full access to notifications
+
+
+
+
+
+
+
+      allow read, write: if isAdmin();
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    // Analytics/Reports collection (admin only - optional)
+
+
+
+
+
+
+
+    match /analytics/{docId} {
+
+
+
+
+
+
+
+      // Only allow reads for now - you can add admin role checking later
+
+
+
+
+
+
+
+      allow read: if request.auth != null;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // ADMIN ACCESS: Allow admins full access
+
+
+
+
+
+
+
+      allow read, write: if isAdmin();
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    // App settings/configuration (read-only for users)
+
+
+
+
+
+
+
+    match /appSettings/{docId} {
+
+
+
+
+
+
+
+      allow read: if request.auth != null;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // ADMIN ACCESS: Allow admins to modify settings
+
+
+
+
+
+
+
+      allow read, write: if isAdmin();
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    // For the admin app collections - add these for your monitoring app
+
+
+
+
+
+
+
+    match /trips/{tripId} {
+
+
+
+
+
+
+
+      allow read, write: if request.auth != null;
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    match /feedback/{feedbackId} {
+
+
+
+
+
+
+
+      allow read, write: if request.auth != null;
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    match /reports/{reportId} {
+
+
+
+
+
+
+
+      allow read, write: if request.auth != null;
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    match /passengers/{passengerId} {
+
+
+
+
+
+
+
+      allow read, write: if request.auth != null;
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    match /locationHistory/{locationId} {
+
+
+
+
+
+
+
+      allow read, write: if request.auth != null;
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    match /behaviorMetrics/{metricId} {
+
+
+
+
+
+
+
+      allow read, write: if request.auth != null;
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    // FareCategories collection: for zone-based pricing
+
+
+
+
+
+
+
+    match /FareCategories/{categoryId} {
+
+
+
+
+
+
+
+      allow read, write: if isAdmin();
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    // Geofences collection: for service areas and geographic zones
+
+
+
+
+
+
+
+    match /geofences/{zoneId} {
+
+
+
+
+
+
+
+      allow read: if true;  // Allow all users/drivers to read geofences
+
+
+
+
+
+
+
+      allow write: if isAdmin();  // Only admins can create/update/delete
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    // Earnings collection: for storing trip earnings and payments
+
+
+
+
+
+
+
+    match /earnings/{earningId} {
+
+
+
+
+
+
+
+      // Allow authenticated users to read and write earnings
+
+
+
+
+
+
+
+      allow read, write: if request.auth != null;
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    // RatingsAndReview collection: for storing rider ratings and reviews
+
+
+
+
+
+
+
+    match /RatingsAndReview/{riderId} {
+
+
+
+
+
+
+
+      // Allow authenticated users to create/update ratings for any rider
+
+
+
+
+
+
+
+      allow create, update: if request.auth != null;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // Allow users to read ratings for any rider (for display purposes)
+
+
+
+
+
+
+
+      allow read: if request.auth != null;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // ADMIN ACCESS: Allow admins full access
+
+
+
+
+
+
+
+      allow read, write: if isAdmin();
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    // DriversRating collection: for storing in-ride ratings (nested by driver)
+
+
+
+
+
+
+
+    match /DriversRating/{riderId} {
+
+
+
+
+
+
+
+      // Allow authenticated users to create/update ratings for any driver
+
+
+
+
+
+
+
+      // This is needed for the in-ride rating feature
+
+
+
+
+
+
+
+      allow create, update: if request.auth != null;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // Allow users to read ratings for any driver (for display purposes)
+
+
+
+
+
+
+
+      allow read: if request.auth != null;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // ADMIN ACCESS: Allow admins full access
+
+
+
+
+
+
+
+      allow read, write: if isAdmin();
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+    // Revenue collection: track all platform revenue (booking fees, etc.)
+
+
+
+    match /Revenue/{revenueId} {
+
+
+
+      // Only system/backend can create revenue records
+
+
+
+      allow create: if request.auth != null;
+
+
+
+      
+
+
+
+      // Allow admins to read all revenue records
+
+
+
+      allow read: if isAdmin();
+
+
+
+      
+
+
+
+      // Prevent updates and deletes - revenue is immutable
+
+
+
+      allow update, delete: if false;
+
+
+
+      
+
+
+
+      // ADMIN ACCESS: Allow admins full access
+
+
+
+      allow write: if isAdmin();
+
+
+
+    }
+
+
+
+    // DriversWallet collection: summary of driver wallet (document ID = driver UID)
+
+    match /DriversWallet/{driverId} {
+
+      // Allow drivers to read their own wallet
+
+      allow read: if request.auth != null && request.auth.uid == driverId;
+
+      
+
+      // Allow system/backend to create and update (via webhook or app)
+
+      allow create, update: if request.auth != null;
+
+      
+
+      // Prevent deletion - wallet records are permanent
+
+      allow delete: if false;
+
+      
+
+      // ADMIN ACCESS: Allow admins full access
+
+      allow read, write: if isAdmin();
+
+    }
+
+
+
+    // DriversWalletTransactions collection: individual transaction records
+
+    match /DriversWalletTransactions/{transactionId} {
+
+      // Allow drivers to read their own transactions
+
+      allow read: if request.auth != null && 
+
+                    resource.data.driverId == request.auth.uid;
+
+      
+
+      // Allow system/backend to create transactions (via webhook or app)
+
+      allow create: if request.auth != null;
+
+      
+
+      // Transactions are immutable - no updates or deletes allowed
+
+      allow update, delete: if false;
+
+      
+
+      // ADMIN ACCESS: Allow admins full access
+
+      allow read, write: if isAdmin();
+
+    }
+
+
+
+
+
+
+
+    // Messages collection: for chat between riders and passengers
+
+
+
+
+
+
+
+    match /messages/{messageId} {
+
+
+
+
+
+
+
+      // Allow authenticated users to read and write messages and subcollections
+
+
+
+
+
+
+
+      allow read, write: if request.auth != null;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // Allow access to chat subcollections
+
+
+
+
+
+
+
+      match /chat/{chatId} {
+
+
+
+
+
+
+
+        allow read, write: if request.auth != null;
+
+
+
+
+
+
+
+      }
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    // Payments collection: store payment transaction records
+
+
+
+
+
+
+
+    match /payments/{paymentId} {
+
+
+
+
+
+
+
+      // Allow authenticated users to create payment records
+
+
+
+
+
+
+
+      allow create: if request.auth != null;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      // Allow users to read their own payment records
+
+
+
+
+
+
+
+      allow read: if request.auth != null && request.auth.uid == resource.data.userId;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      // Allow users to update their own payment records (for status updates)
+
+
+
+
+
+
+
+      allow update: if request.auth != null && request.auth.uid == resource.data.userId;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      // ADMIN ACCESS: Allow admins full access to all payments
+
+
+
+
+
+
+
+      allow read, write: if isAdmin();
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    // Allow users to query/list their own payments
+
+
+
+
+
+
+
+    match /payments {
+
+
+
+
+
+
+
+      allow read: if request.auth != null;
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    // ====================================
+
+
+
+
+
+
+
+    // REAL-TIME RIDE TRACKING SYSTEM
+
+
+
+
+
+
+
+    // ====================================
+
+
+
+
+
+
+
+    
+
+
+
+
+
+
+
+    // Live tracking locations for active rides (shareable with anyone)
+
+
+
+
+
+
+
+    match /live_tracking/{bookingId} {
+
+
+
+
+
+
+
+      // PUBLIC READ: Anyone with the bookingId link can view (for safety sharing)
+
+
+
+
+
+
+
+      allow read: if true;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // WRITE: Only authenticated users during active rides
+
+
+
+
+
+
+
+      allow write: if request.auth != null;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // ADMIN ACCESS: Full control
+
+
+
+
+
+
+
+      allow read, write: if isAdmin();
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+    
+
+
+
+
+
+
+
+    // User location history during rides (more detailed, private)
+
+
+
+
+
+
+
+    match /ride_location_history/{bookingId}/locations/{locationId} {
+
+
+
+
+
+
+
+      // Only the user who created the booking can read their own history
+
+
+
+
+
+
+
+      allow read: if request.auth != null && 
+
+
+
+
+
+
+
+                     get(/databases/$(database)/documents/bookings/$(bookingId)).data.userId == request.auth.uid;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // Only authenticated users can write location updates
+
+
+
+
+
+
+
+      allow write: if request.auth != null;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // ADMIN ACCESS: Full control for monitoring
+
+
+
+
+
+
+
+      allow read, write: if isAdmin();
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+    
+
+
+
+
+
+
+
+    // Rider Cancellation Fees collection: track cancellation fees owed to riders
+
+
+
+
+
+
+
+    match /rider_cancellation_fees/{riderId} {
+
+
+
+
+
+
+
+      // Allow authenticated users to create/update cancellation fee records
+
+
+
+
+
+
+
+      allow create, update: if request.auth != null;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // Allow riders to read their own cancellation fee records
+
+
+
+
+
+
+
+      allow read: if request.auth != null && request.auth.uid == riderId;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // ADMIN ACCESS: Full control
+
+
+
+
+
+
+
+      allow read, write: if isAdmin();
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+    
+
+
+
+
+
+
+
+    // Contact Us collection: store user contact messages
+
+
+
+
+
+
+
+    match /contact_us/{messageId} {
+
+
+
+
+
+
+
+      // Allow authenticated users to create contact messages
+
+
+
+
+
+
+
+      allow create: if request.auth != null;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // Allow users to read their own messages
+
+
+
+
+
+
+
+      allow read: if request.auth != null && request.auth.uid == resource.data.userId;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // ADMIN ACCESS: Full control to read and manage all messages
+
+
+
+
+
+
+
+      allow read, write: if isAdmin();
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+    
+
+
+
+
+
+
+
+    // Rider Booking Settings: configuration for pickup radius, etc.
+
+
+
+
+
+
+
+    match /riderBookingSettings/{docId} {
+
+
+
+
+
+
+
+      // Allow all authenticated users (riders) to READ settings
+
+
+
+
+
+
+
+      allow read: if request.auth != null;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // Only admins can write/update settings
+
+
+
+
+
+
+
+      allow write: if isAdmin();
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+    
+
+
+
+
+
+
+
+    // Fare Settings collection: dynamic fare configuration for the entire app
+
+
+
+
+
+
+
+    match /FareSettings/{docId} {
+
+
+
+
+
+
+
+      // Allow ALL authenticated users to READ fare settings (required for fare calculation)
+
+
+
+
+
+
+
+      allow read: if request.auth != null;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // Only admins can write/update fare settings
+
+
+
+
+
+
+
+      allow write: if isAdmin();
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+    
+
+
+
+
+
+
+
+    // Live Chat collection: store user chat conversations with AI/agents
+
+
+
+
+
+
+
+    match /liveChat/{chatId} {
+
+
+
+
+
+
+
+      // Users can read chats where they are the owner (userId field matches)
+
+
+
+
+
+
+
+      allow read: if request.auth != null && 
+
+
+
+
+
+
+
+                     resource.data.userId == request.auth.uid;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // Users can create new chats with their userId
+
+
+
+
+
+
+
+      allow create: if request.auth != null && 
+
+
+
+
+
+
+
+                       request.resource.data.userId == request.auth.uid;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // Users can update their own chats
+
+
+
+
+
+
+
+      allow update: if request.auth != null && 
+
+
+
+
+
+
+
+                       resource.data.userId == request.auth.uid;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // ADMIN ACCESS: Allow admins to read and write all chats (for agent support)
+
+
+
+
+
+
+
+      allow read, write: if isAdmin();
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+    
+
+
+
+
+
+
+
+    // Live Chat History collection: store archived chat sessions
+
+
+
+
+
+
+
+    match /liveChatHistory/{historyId} {
+
+
+
+
+
+
+
+      // Allow authenticated users to create archived chat records
+
+
+
+
+
+
+
+      allow create: if request.auth != null && 
+
+
+
+
+
+
+
+                       request.resource.data.userId == request.auth.uid;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // Allow users to read their own archived chat sessions
+
+
+
+
+
+
+
+      allow read: if request.auth != null && 
+
+
+
+
+
+
+
+                     resource.data.userId == request.auth.uid;
+
+
+
+
+
+
+
+      
+
+
+
+
+
+
+
+      // ADMIN ACCESS: Allow admins to read all archived chats
+
+
+
+
+
+
+
+      allow read, write: if isAdmin();
+
+
+
+
+
+
+
+    }
+
+
+
+
+
+
+
+    // Payout Request Collection Rules (supports both drivers and passengers)
+
+
+
+    match /payoutRequest/{payoutId} {
+
+
+
+      // Allow create if user is the driver OR passenger making the request
+      allow create: if request.auth != null && 
+        (request.resource.data.driverId == request.auth.uid || request.resource.data.userId == request.auth.uid);
+
+
+
+      // Allow read if user is the driver OR passenger who owns the request
+      allow read: if request.auth != null && 
+        (resource.data.driverId == request.auth.uid || resource.data.userId == request.auth.uid);
+
+
+
+      // Allow update if user is the driver OR passenger who owns the request
+      allow update: if request.auth != null && 
+        (resource.data.driverId == request.auth.uid || resource.data.userId == request.auth.uid);
+
+
+
+      // Admin has full access
+      allow read, write: if isAdmin();
+
+
+
+    }
+
+
+
+
+
+
+
+  }
+
+
+
+
+
+
+
+}
+
+

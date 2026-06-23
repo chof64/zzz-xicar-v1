@@ -1,0 +1,273 @@
+const express = require('express');
+const router = express.Router();
+const xenditService = require('../services/xenditService');
+const admin = require('firebase-admin');
+
+// Initialize Firebase Admin if not already initialized
+if (!admin.apps.length) {
+  const serviceAccount = require('../xicarv2-firebase-adminsdk-fbsvc-b0319748dc.json');
+  admin.initializeApp({
+    credential: admin.credential.cert(serviceAccount)
+  });
+}
+
+const db = admin.firestore();
+
+/**
+ * GET /api/driver-payouts/channels
+ * Get available payout channels (GCash, Maya, Banks)
+ */
+router.get('/channels', (req, res) => {
+  try {
+    const channels = xenditService.getDriverPayoutChannels();
+    res.json({
+      success: true,
+      channels
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      error: error.message
+    });
+  }
+});
+
+/**
+ * POST /api/driver-payouts/withdraw
+ * Process a driver OR passenger withdrawal request
+ * 
+ * Body:
+ * - driverId OR userId: User's Firebase UID (supports both driver and passenger apps)
+ * - withdrawalId: ID of the withdrawal request in Firestore
+ * - amount: Amount to withdraw (in PHP)
+ * - channelCode: PH_GCASH, PH_PAYMAYA, or bank code
+ * - accountNumber: Phone number or bank account number
+ * - accountHolderName: Name on the account
+ * - email: Optional email for receipt
+ */
+router.post('/withdraw', async (req, res) => {
+  try {
+    const {
+      driverId,
+      userId, // Support passenger app
+      withdrawalId,
+      amount,
+      channelCode,
+      accountNumber,
+      accountHolderName,
+      email
+    } = req.body;
+
+    // Support both driverId (driver app) and userId (passenger app)
+    const requesterId = driverId || userId;
+
+    // Validate required fields
+    if (!requesterId || !withdrawalId || !amount || !channelCode || !accountNumber || !accountHolderName) {
+      return res.status(400).json({
+        success: false,
+        error: 'Missing required fields: driverId/userId, withdrawalId, amount, channelCode, accountNumber, accountHolderName'
+      });
+    }
+
+    // Validate amount
+    if (amount < 1) {
+      return res.status(400).json({
+        success: false,
+        error: 'Minimum withdrawal amount is ₱1'
+      });
+    }
+
+    // Get the withdrawal request from Firestore
+    const withdrawalRef = db.collection('payoutRequest').doc(withdrawalId);
+    const withdrawalDoc = await withdrawalRef.get();
+
+    if (!withdrawalDoc.exists) {
+      return res.status(404).json({
+        success: false,
+        error: 'Withdrawal request not found'
+      });
+    }
+
+    const withdrawalData = withdrawalDoc.data();
+
+    // Verify the user owns this withdrawal request (support both driverId and userId fields)
+    const ownerMatch = (withdrawalData.driverId === requesterId) || (withdrawalData.userId === requesterId);
+    if (!ownerMatch) {
+      return res.status(403).json({
+        success: false,
+        error: 'Unauthorized: This withdrawal request belongs to another user'
+      });
+    }
+
+    // Check if already processed
+    if (withdrawalData.status === 'completed') {
+      return res.status(400).json({
+        success: false,
+        error: 'This withdrawal has already been processed'
+      });
+    }
+
+    if (withdrawalData.status === 'processing') {
+      return res.status(400).json({
+        success: false,
+        error: 'This withdrawal is currently being processed'
+      });
+    }
+
+    // Update status to processing
+    await withdrawalRef.update({
+      status: 'processing',
+      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      channelCode: channelCode,
+      accountNumber: accountNumber,
+      accountHolderName: accountHolderName
+    });
+
+    // Create payout via Xendit v2 API
+    const payoutResult = await xenditService.createDriverPayout({
+      reference_id: withdrawalId,
+      channel_code: channelCode,
+      account_number: accountNumber,
+      account_holder_name: accountHolderName,
+      amount: amount,
+      description: `XICAR Withdrawal - ${withdrawalId}`,
+      email: email,
+      metadata: {
+        userId: requesterId, // Use generic userId
+        driverId: driverId || null, // Keep for backwards compatibility
+        withdrawalId: withdrawalId,
+        userName: withdrawalData.driverName || withdrawalData.userName || 'Unknown'
+      }
+    });
+
+    // Update withdrawal request with Xendit payout ID
+    await withdrawalRef.update({
+      xenditPayoutId: payoutResult.id,
+      xenditStatus: payoutResult.status,
+      xenditEstimatedArrival: payoutResult.estimated_arrival_time,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    console.log(`✅ Driver payout initiated: ${payoutResult.id} for driver ${driverId}`);
+
+    res.json({
+      success: true,
+      message: 'Withdrawal request submitted successfully',
+      payout: {
+        id: payoutResult.id,
+        status: payoutResult.status,
+        amount: payoutResult.amount,
+        estimatedArrival: payoutResult.estimated_arrival_time
+      }
+    });
+
+  } catch (error) {
+    console.error('❌ Driver withdrawal error:', error);
+
+    // If there's an error, revert status to pending
+    if (req.body.withdrawalId) {
+      try {
+        await db.collection('payoutRequest').doc(req.body.withdrawalId).update({
+          status: 'pending',
+          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          lastError: error.message
+        });
+      } catch (revertError) {
+        console.error('Failed to revert withdrawal status:', revertError);
+      }
+    }
+
+    res.status(500).json({
+      success: false,
+      error: error.message || 'Failed to process withdrawal'
+    });
+  }
+});
+
+/**
+ * GET /api/driver-payouts/status/:payoutId
+ * Get the status of a payout
+ */
+router.get('/status/:payoutId', async (req, res) => {
+  try {
+    const { payoutId } = req.params;
+
+    const payout = await xenditService.getDriverPayoutById(payoutId);
+
+    res.json({
+      success: true,
+      payout: {
+        id: payout.id,
+        status: payout.status,
+        amount: payout.amount,
+        channelCode: payout.channel_code,
+        estimatedArrival: payout.estimated_arrival_time,
+        created: payout.created,
+        updated: payout.updated,
+        failureCode: payout.failure_code || null
+      }
+    });
+
+  } catch (error) {
+    console.error('Get payout status error:', error);
+    res.status(500).json({
+      success: false,
+      error: error.message
+    });
+  }
+});
+
+/**
+ * POST /api/driver-payouts/cancel/:payoutId
+ * Cancel a pending payout (only if status is ACCEPTED)
+ */
+router.post('/cancel/:payoutId', async (req, res) => {
+  try {
+    const { payoutId } = req.params;
+    const { withdrawalId } = req.body;
+
+    const payout = await xenditService.cancelDriverPayout(payoutId);
+
+    // Update Firestore if withdrawalId provided
+    if (withdrawalId) {
+      const withdrawalRef = db.collection('payoutRequest').doc(withdrawalId);
+      const withdrawalDoc = await withdrawalRef.get();
+
+      if (withdrawalDoc.exists) {
+        const withdrawalData = withdrawalDoc.data();
+
+        // Refund the amount back to driver's available balance
+        await db.collection('riders').doc(withdrawalData.driverId).update({
+          availableBalance: admin.firestore.FieldValue.increment(withdrawalData.amount),
+          pendingWithdrawal: admin.firestore.FieldValue.increment(-withdrawalData.amount)
+        });
+
+        // Update withdrawal request
+        await withdrawalRef.update({
+          status: 'cancelled',
+          xenditStatus: 'CANCELLED',
+          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          cancelledAt: admin.firestore.FieldValue.serverTimestamp()
+        });
+      }
+    }
+
+    res.json({
+      success: true,
+      message: 'Payout cancelled successfully',
+      payout: {
+        id: payout.id,
+        status: payout.status
+      }
+    });
+
+  } catch (error) {
+    console.error('Cancel payout error:', error);
+    res.status(500).json({
+      success: false,
+      error: error.message
+    });
+  }
+});
+
+module.exports = router;

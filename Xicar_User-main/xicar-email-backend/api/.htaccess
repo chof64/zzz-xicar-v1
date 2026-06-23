@@ -1,0 +1,31 @@
+# Deny access to all files by default
+Require all denied
+
+# Allow access to API endpoints only
+<Files "send-receipt.php">
+    Require all granted
+</Files>
+
+<Files "health.php">
+    Require all granted
+</Files>
+
+<Files "send-otp.php">
+    Require all granted
+</Files>
+
+<Files "verify-otp.php">
+    Require all granted
+</Files>
+
+<Files "send-login-alert.php">
+    Require all granted
+</Files>
+
+<Files "send-driver-approval.php">
+    Require all granted
+</Files>
+
+<Files "send-driver-rejection.php">
+    Require all granted
+</Files>

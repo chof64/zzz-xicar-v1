@@ -1,0 +1,96 @@
+name: xicar_driver
+description: "Xicar Driver - Professional Ride Sharing Application"
+publish_to: 'none'
+version: 1.0.54+2067044009
+
+environment:
+  sdk: ^3.9.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  google_maps_flutter: ^2.13.1  # Google Maps
+  flutter_polyline_points: ^2.0.0  # For drawing routes
+  mapbox_maps_flutter: ^2.17.0
+  geolocator: ^12.0.0
+  geocoding: ^3.0.0
+  permission_handler: ^11.3.1
+  flutter_tts: ^4.0.2
+  flutter_background_service: ^5.1.0  # TRUE background service that keeps running
+  # Firebase dependencies
+  firebase_core: ^3.6.0
+  firebase_auth: ^5.3.1
+  cloud_firestore: ^5.4.3
+  cloud_functions: ^5.1.3  # For calling secure Cloud Functions
+  firebase_storage: ^12.3.2
+  firebase_messaging: ^15.1.4
+  flutter_local_notifications: ^17.2.3
+  # Image handling
+  image_picker: ^1.1.2
+  shared_preferences: ^2.3.2
+  flutter_secure_storage: ^9.2.4
+  safe_device: ^1.1.8
+  freerasp: ^7.5.1
+  url_launcher: ^6.2.4
+  app_links: ^6.3.3  # Deep link handling for payment redirects
+  webview_flutter: ^4.10.0
+  # Additional dependencies
+  http: ^1.2.2
+  # Device info for login security
+  device_info_plus: ^11.0.0
+  # Package info for version comparison
+  package_info_plus: ^8.0.0
+  # elliecode — Google Play in-app immediate update (Android)
+  in_app_update: ^4.2.3
+  cached_network_image: ^3.4.1
+  intl: ^0.19.0
+  crypto: ^3.0.3  # For secure password hashing
+  audioplayers: ^6.1.0  # For notification sounds
+  record: ^6.2.0  # Audio recording for safety feature
+  wakelock_plus: ^1.3.3  # Keep screen awake while online / on a trip
+  path_provider: ^2.1.2  # For temp file paths
+  mobile_scanner: ^7.0.0  # QR code scanner for Semi Admin bookings
+  qr_flutter: ^4.1.0  # Render QRPH codes for Xendit QR top-ups
+  # Splash screen dependencies
+  animated_splash_screen: ^1.3.0
+  lottie: ^3.3.2
+  page_transition: ^2.1.0
+  youtube_player_iframe: ^5.2.2
+  maplibre_gl: ^0.26.1
+  sensors_plus: ^6.1.1
+  flutter_compass: ^0.8.1
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  flutter_launcher_icons: ^0.13.1
+
+flutter:
+  uses-material-design: true
+  
+  assets:
+    - images/
+    - assets/sounds/
+    - assets/images/update.json
+    - assets/images/HbK5GeieKT.json
+    - Car animation.json
+
+# App Icon Configuration
+flutter_launcher_icons:
+  android: "launcher_icon"
+  ios: true
+  image_path: "images/driver logo.png"
+  min_sdk_android: 21
+  remove_alpha_ios: true
+  adaptive_icon_background: "#2979FF"
+  adaptive_icon_foreground: "images/driver logo.png"
+  web:
+    generate: true
+    image_path: "images/driver logo.png"
+  windows:
+    generate: true
+    image_path: "images/driver logo.png"
+    icon_size: 48
+  macos:
+    generate: true
+    image_path: "images/driver logo.png"

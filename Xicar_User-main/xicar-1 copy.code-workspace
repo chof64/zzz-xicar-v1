@@ -1,0 +1,20 @@
+{
+	"folders": [
+		{
+			"path": "."
+		},
+		{
+			"path": "../../dRIVER"
+		},
+		{
+			"path": "../../xicarAdmin-main-3"
+		},
+		{
+			"path": "../../XenditPaymentGateAway-main"
+		}
+	],
+	"settings": {
+		"git.ignoreLimitWarning": true,
+		"liveServer.settings.multiRootWorkspaceName": "dRIVER"
+	}
+}

@@ -1,0 +1,10 @@
+What's new in 1.0.29
+
+• Modern Schedule Ride: redesigned date & time picker — past dates and times can no longer be selected
+• Smarter driver icon: now points in the actual direction of travel and stays still when the car is stopped
+• Cleaner Fare Breakdown: trip segments now show the correct order (Pickup → Stop 1 → … → Destination)
+• Faster, more reliable OTP — fewer "verification in progress" errors
+• Quiet Ride, Rebate Points & Referral Wallet cards refreshed
+• Various crash fixes and performance improvements
+
+Thanks for riding with Xicar!

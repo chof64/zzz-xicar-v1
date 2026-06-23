@@ -1,0 +1,3 @@
+# Deny ALL direct access to PHPMailer files
+# These are only loaded via PHP require/include, not via URL
+Require all denied

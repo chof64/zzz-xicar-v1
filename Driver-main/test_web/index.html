@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>XICAR - Test Booking System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 500px;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1E40AF 0%, #3B82F6 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .login-form, .booking-form {
+            display: none;
+        }
+
+        .login-form.active, .booking-form.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #1E40AF;
+            box-shadow: 0 0 0 3px rgba(30, 64, 175, 0.1);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #1E40AF 0%, #3B82F6 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(30, 64, 175, 0.3);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-logout {
+            background: linear-gradient(135deg, #EF4444 0%, #DC2626 100%);
+            margin-top: 10px;
+        }
+
+        .alert {
+            padding: 12px 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            display: none;
+        }
+
+        .alert.show {
+            display: block;
+        }
+
+        .alert-success {
+            background: #D1FAE5;
+            color: #065F46;
+            border: 1px solid #6EE7B7;
+        }
+
+        .alert-error {
+            background: #FEE2E2;
+            color: #991B1B;
+            border: 1px solid #FCA5A5;
+        }
+
+        .user-info {
+            background: #F3F4F6;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .user-info p {
+            margin: 5px 0;
+            font-size: 14px;
+            color: #374151;
+        }
+
+        .user-info strong {
+            color: #1E40AF;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            display: none;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #1E40AF;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .fare-display {
+            background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .fare-display h3 {
+            font-size: 16px;
+            margin-bottom: 10px;
+            opacity: 0.9;
+        }
+
+        .fare-display .amount {
+            font-size: 32px;
+            font-weight: bold;
+        }
+
+        .tab-container {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .tab {
+            padding: 12px 20px;
+            background: transparent;
+            border: none;
+            color: #6B7280;
+            font-weight: 600;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+        }
+
+        .tab:hover {
+            color: #1E40AF;
+        }
+
+        .tab.active {
+            color: #1E40AF;
+            border-bottom-color: #1E40AF;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .stars {
+            display: flex;
+            gap: 5px;
+            font-size: 32px;
+            justify-content: center;
+            margin: 20px 0;
+        }
+
+        .star {
+            cursor: pointer;
+            color: #E5E7EB;
+            transition: color 0.2s;
+        }
+
+        .star:hover,
+        .star.active {
+            color: #FCD34D;
+        }
+
+        .rider-list {
+            max-height: 200px;
+            overflow-y: auto;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 10px;
+        }
+
+        .rider-item {
+            padding: 10px;
+            margin: 5px 0;
+            background: #F9FAFB;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .rider-item:hover {
+            background: #E5E7EB;
+            transform: translateX(5px);
+        }
+
+        .rider-item.selected {
+            background: #DBEAFE;
+            border: 2px solid #1E40AF;
+        }
+
+        .fare-display .amount {
+            font-size: 36px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚗 XICAR</h1>
+            <p>Test Booking System</p>
+        </div>
+
+        <div class="content">
+            <!-- Login Form -->
+            <div id="loginForm" class="login-form active">
+                <div class="alert alert-error" id="loginError"></div>
+                
+                <div class="form-group">
+                    <label for="email">Email Address</label>
+                    <input type="email" id="email" placeholder="Enter your email" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" placeholder="Enter your password" required>
+                </div>
+
+                <button class="btn" onclick="login()">Login</button>
+            </div>
+
+            <!-- Booking Form -->
+            <div id="bookingForm" class="booking-form">
+                <div class="user-info" id="userInfo"></div>
+                
+                <!-- Tab Navigation -->
+                <div class="tab-container">
+                    <button class="tab active" onclick="switchTab('booking')">Create Booking</button>
+                    <button class="tab" onclick="switchTab('rating')">Rate Rider</button>
+                </div>
+
+                <!-- Booking Tab Content -->
+                <div id="bookingTab" class="tab-content active">
+                
+                <div class="alert alert-success" id="successMessage"></div>
+                <div class="alert alert-error" id="errorMessage"></div>
+
+                <div class="fare-display">
+                    <h3>Estimated Fare</h3>
+                    <div class="amount">₱<span id="fareAmount">89</span></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="pickupLocation">Pickup Location</label>
+                    <input type="text" id="pickupLocation" value="Selected Location" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="pickupLat">Pickup Latitude</label>
+                    <input type="number" step="any" id="pickupLat" value="10.299742" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="pickupLng">Pickup Longitude</label>
+                    <input type="number" step="any" id="pickupLng" value="123.9631454" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="destination">Destination</label>
+                    <input type="text" id="destination" value="Ompad Street Poblacion, Lapu-Lapu, Philippines" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="destLat">Destination Latitude</label>
+                    <input type="number" step="any" id="destLat" value="10.3114065" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="destLng">Destination Longitude</label>
+                    <input type="number" step="any" id="destLng" value="123.9519785" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="bookingType">Booking Type</label>
+                    <select id="bookingType">
+                        <option value="now">Book Now</option>
+                        <option value="later">Book Later</option>
+                    </select>
+                </div>
+
+                <div class="form-group" id="scheduledDateGroup" style="display: none;">
+                    <label for="scheduledDate">Scheduled Date</label>
+                    <input type="date" id="scheduledDate">
+                </div>
+
+                <div class="form-group" id="scheduledTimeGroup" style="display: none;">
+                    <label for="scheduledTime">Scheduled Time</label>
+                    <input type="time" id="scheduledTime" value="16:27">
+                </div>
+
+                <div class="form-group">
+                    <label for="notes">Notes (Optional)</label>
+                    <textarea id="notes" placeholder="Any special instructions..."></textarea>
+                </div>
+
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <p style="margin-top: 15px; color: #666;">Creating booking...</p>
+                </div>
+
+                <button class="btn" onclick="createBooking()">Create Booking</button>
+                <button class="btn btn-logout" onclick="logout()">Logout</button>
+            </div>
+
+            <!-- Rating Tab Content -->
+            <div id="ratingTab" class="tab-content">
+                <h2 style="margin-bottom: 20px;">Rate a Rider</h2>
+                
+                <div class="form-group">
+                    <label>Select Rider:</label>
+                    <select id="riderSelect" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px;">
+                        <option value="">Loading riders...</option>
+                    </select>
+                </div>
+
+                <div class="form-group" style="margin-top: 20px;">
+                    <label>Rating:</label>
+                    <div class="stars" id="starRating">
+                        <span class="star" onclick="setRating(1)">★</span>
+                        <span class="star" onclick="setRating(2)">★</span>
+                        <span class="star" onclick="setRating(3)">★</span>
+                        <span class="star" onclick="setRating(4)">★</span>
+                        <span class="star" onclick="setRating(5)">★</span>
+                    </div>
+                    <p id="ratingText" style="margin-top: 10px; color: #666;">Select a rating</p>
+                </div>
+
+                <div class="form-group" style="margin-top: 20px;">
+                    <label>Review:</label>
+                    <textarea id="reviewText" rows="4" placeholder="Write your review here..." style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; resize: vertical;"></textarea>
+                </div>
+
+                <button class="btn" onclick="submitRating()" style="margin-top: 20px;">Submit Review</button>
+                <button class="btn btn-logout" onclick="logout()">Logout</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDK -->
+    <script type="module">
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+        import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+        import { getFirestore, collection, addDoc, setDoc, doc, serverTimestamp, Timestamp, getDocs, query, where } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+
+        // Firebase configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyDjM3hahzTkBLNQDNcf4kGaeguPm-MvLjc",
+            authDomain: "xicarv2.firebaseapp.com",
+            databaseURL: "https://xicarv2-default-rtdb.firebaseio.com",
+            projectId: "xicarv2",
+            storageBucket: "xicarv2.firebasestorage.app",
+            messagingSenderId: "801407203269",
+            appId: "1:801407203269:web:11d3a2787ecdf9b20a7dac",
+            measurementId: "G-F2G1QB7XPR"
+        };
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // Make Firebase available globally
+        window.auth = auth;
+        window.db = db;
+        window.signInWithEmailAndPassword = signInWithEmailAndPassword;
+        window.signOut = signOut;
+        window.onAuthStateChanged = onAuthStateChanged;
+        window.addDoc = addDoc;
+        window.setDoc = setDoc;
+        window.doc = doc;
+        window.collection = collection;
+        window.serverTimestamp = serverTimestamp;
+        window.Timestamp = Timestamp;
+        window.getDocs = getDocs;
+        window.query = query;
+        window.where = where;
+
+        // Auth state observer
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                showBookingForm(user);
+            } else {
+                showLoginForm();
+            }
+        });
+
+        function showLoginForm() {
+            document.getElementById('loginForm').classList.add('active');
+            document.getElementById('bookingForm').classList.remove('active');
+        }
+
+        function showBookingForm(user) {
+            document.getElementById('loginForm').classList.remove('active');
+            document.getElementById('bookingForm').classList.add('active');
+            
+            document.getElementById('userInfo').innerHTML = `
+                <p><strong>Logged in as:</strong> ${user.email}</p>
+                <p><strong>User ID:</strong> ${user.uid}</p>
+            `;
+        }
+
+        window.showLoginForm = showLoginForm;
+        window.showBookingForm = showBookingForm;
+    </script>
+
+    <script>
+        // Login function
+        async function login() {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const errorDiv = document.getElementById('loginError');
+
+            if (!email || !password) {
+                showError(errorDiv, 'Please enter both email and password');
+                return;
+            }
+
+            try {
+                await window.signInWithEmailAndPassword(window.auth, email, password);
+                errorDiv.classList.remove('show');
+            } catch (error) {
+                showError(errorDiv, error.message);
+            }
+        }
+
+        // Logout function
+        async function logout() {
+            try {
+                await window.signOut(window.auth);
+            } catch (error) {
+                console.error('Logout error:', error);
+            }
+        }
+
+        // Create booking function
+        async function createBooking() {
+            const loadingDiv = document.getElementById('loading');
+            const successDiv = document.getElementById('successMessage');
+            const errorDiv = document.getElementById('errorMessage');
+
+            loadingDiv.classList.add('show');
+            successDiv.classList.remove('show');
+            errorDiv.classList.remove('show');
+
+            const user = window.auth.currentUser;
+            if (!user) {
+                showError(errorDiv, 'You must be logged in to create a booking');
+                loadingDiv.classList.remove('show');
+                return;
+            }
+
+            const bookingType = document.getElementById('bookingType').value;
+            
+            let scheduledDateTime = null;
+            if (bookingType === 'later') {
+                const date = document.getElementById('scheduledDate').value;
+                const time = document.getElementById('scheduledTime').value;
+                if (!date || !time) {
+                    showError(errorDiv, 'Please select scheduled date and time');
+                    loadingDiv.classList.remove('show');
+                    return;
+                }
+                scheduledDateTime = new Date(`${date}T${time}`);
+            }
+
+            try {
+                const bookingData = {
+                    userId: user.uid,
+                    userEmail: user.email,
+                    userName: user.displayName || 'Test User',
+                    userPhone: '+639075916275',
+                    userProfileImage: '',
+                    userFcmToken: '',
+                    userRating: 0,
+                    
+                    pickupLocation: document.getElementById('pickupLocation').value,
+                    pickupLatitude: parseFloat(document.getElementById('pickupLat').value),
+                    pickupLongitude: parseFloat(document.getElementById('pickupLng').value),
+                    
+                    destination: document.getElementById('destination').value,
+                    destinationLatitude: parseFloat(document.getElementById('destLat').value),
+                    destinationLongitude: parseFloat(document.getElementById('destLng').value),
+                    
+                    fare: 89,
+                    fareBreakdown: {
+                        baseFare: 50,
+                        bookingFee: 8,
+                        competitiveDiscount: true,
+                        discountAmount: 1.6287,
+                        discountRate: 0.05,
+                        discountedDistanceKm: 1.691,
+                        discountedTimeMinutes: 4.0584,
+                        distanceCharge: 22.8285,
+                        distanceKm: 1.78,
+                        estimatedTimeMinutes: 4.272,
+                        finalTotal: 89,
+                        savings: 2,
+                        subtotal: 90.574,
+                        timeCharge: 8.1168,
+                        tollFee: 0
+                    },
+                    
+                    bookingType: bookingType,
+                    status: bookingType === 'later' ? 'scheduled' : 'pending',
+                    paymentMethod: 'cash',
+                    paymentStatus: 'unpaid',
+                    notes: document.getElementById('notes').value,
+                    
+                    createdAt: window.serverTimestamp(),
+                    updatedAt: window.serverTimestamp(),
+                    
+                    riderId: '',
+                    riderName: '',
+                    riderPhone: '',
+                    riderPlateNumber: '',
+                    riderCarModel: '',
+                    riderProfileImage: '',
+                    riderRating: 0,
+                    riderFcmToken: '',
+                    riderLocation: null,
+                    
+                    acceptedAt: null,
+                    startedAt: null,
+                    completedAt: null,
+                    cancelledAt: null,
+                    cancellationReason: null,
+                    
+                    notificationSent: false,
+                    notificationSentAt: null,
+                    rideReadyNotificationSent: false,
+                    rideReadyNotificationSentAt: null
+                };
+
+                // Add scheduled fields if booking for later
+                if (bookingType === 'later') {
+                    bookingData.scheduledDateTime = window.Timestamp.fromDate(scheduledDateTime);
+                    bookingData.scheduledDate = window.Timestamp.fromDate(new Date(scheduledDateTime.toDateString()));
+                    bookingData.scheduledTime = document.getElementById('scheduledTime').value;
+                }
+
+                // Use user's UID as the document ID
+                const bookingDocRef = window.doc(window.db, 'bookings', user.uid);
+                await window.setDoc(bookingDocRef, bookingData);
+                
+                loadingDiv.classList.remove('show');
+                showSuccess(successDiv, `Booking created successfully! ID: ${user.uid}`);
+                
+                // Reset form after 2 seconds
+                setTimeout(() => {
+                    successDiv.classList.remove('show');
+                }, 5000);
+                
+            } catch (error) {
+                loadingDiv.classList.remove('show');
+                showError(errorDiv, 'Error creating booking: ' + error.message);
+                console.error('Error:', error);
+            }
+        }
+
+        function showError(element, message) {
+            element.textContent = message;
+            element.classList.add('show');
+        }
+
+        function showSuccess(element, message) {
+            element.textContent = message;
+            element.classList.add('show');
+        }
+
+        // Handle booking type change
+        document.addEventListener('DOMContentLoaded', () => {
+            const bookingTypeSelect = document.getElementById('bookingType');
+            const scheduledDateGroup = document.getElementById('scheduledDateGroup');
+            const scheduledTimeGroup = document.getElementById('scheduledTimeGroup');
+
+            bookingTypeSelect.addEventListener('change', (e) => {
+                if (e.target.value === 'later') {
+                    scheduledDateGroup.style.display = 'block';
+                    scheduledTimeGroup.style.display = 'block';
+                    
+                    // Set default date to today
+                    const today = new Date().toISOString().split('T')[0];
+                    document.getElementById('scheduledDate').value = today;
+                } else {
+                    scheduledDateGroup.style.display = 'none';
+                    scheduledTimeGroup.style.display = 'none';
+                }
+            });
+
+            // Allow Enter key to submit login
+            document.getElementById('email').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') login();
+            });
+            document.getElementById('password').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') login();
+            });
+
+            // Load riders when authenticated
+            window.onAuthStateChanged(window.auth, (user) => {
+                if (user) {
+                    loadRiders();
+                }
+            });
+        });
+
+        // Tab switching function
+        window.switchTab = function(tabName) {
+            // Update tab buttons
+            const tabs = document.querySelectorAll('.tab');
+            tabs.forEach(tab => tab.classList.remove('active'));
+            event.target.classList.add('active');
+
+            // Update tab content
+            const bookingTab = document.getElementById('bookingTab');
+            const ratingTab = document.getElementById('ratingTab');
+
+            if (tabName === 'booking') {
+                bookingTab.classList.add('active');
+                ratingTab.classList.remove('active');
+            } else if (tabName === 'rating') {
+                bookingTab.classList.remove('active');
+                ratingTab.classList.add('active');
+            }
+        };
+
+        // Load riders from Firestore
+        async function loadRiders() {
+            try {
+                const ridersQuery = window.query(
+                    window.collection(window.db, 'riders'),
+                    window.where('status', '==', 'approved')
+                );
+                const querySnapshot = await window.getDocs(ridersQuery);
+                
+                const riderSelect = document.getElementById('riderSelect');
+                riderSelect.innerHTML = '<option value="">Select a rider...</option>';
+                
+                querySnapshot.forEach((doc) => {
+                    const rider = doc.data();
+                    const option = document.createElement('option');
+                    option.value = doc.id;
+                    option.textContent = `${rider.fullName || 'Unknown'} - ${rider.vehiclePlateNumber || 'N/A'}`;
+                    option.dataset.riderName = rider.fullName || 'Unknown';
+                    riderSelect.appendChild(option);
+                });
+
+                console.log(`Loaded ${querySnapshot.size} approved riders`);
+            } catch (error) {
+                console.error('Error loading riders:', error);
+            }
+        }
+
+        // Rating functionality
+        let selectedRating = 0;
+
+        window.setRating = function(rating) {
+            selectedRating = rating;
+            const stars = document.querySelectorAll('.star');
+            const ratingText = document.getElementById('ratingText');
+            
+            stars.forEach((star, index) => {
+                if (index < rating) {
+                    star.classList.add('active');
+                } else {
+                    star.classList.remove('active');
+                }
+            });
+
+            const ratingLabels = ['', 'Poor', 'Fair', 'Good', 'Very Good', 'Excellent'];
+            ratingText.textContent = `${rating} Star${rating > 1 ? 's' : ''} - ${ratingLabels[rating]}`;
+            ratingText.style.color = '#2196F3';
+        };
+
+        // Submit rating function
+        window.submitRating = async function() {
+            const riderSelect = document.getElementById('riderSelect');
+            const reviewText = document.getElementById('reviewText').value.trim();
+            const riderId = riderSelect.value;
+            const riderName = riderSelect.options[riderSelect.selectedIndex]?.dataset.riderName || 'Unknown';
+
+            // Validation
+            if (!riderId) {
+                alert('Please select a rider');
+                return;
+            }
+            if (selectedRating === 0) {
+                alert('Please select a rating');
+                return;
+            }
+            if (!reviewText) {
+                alert('Please write a review');
+                return;
+            }
+
+            try {
+                const user = window.auth.currentUser;
+                const reviewData = {
+                    riderId: riderId,
+                    riderName: riderName,
+                    rating: selectedRating,
+                    review: reviewText,
+                    reviewerEmail: user.email,
+                    reviewerName: user.displayName || 'Test User',
+                    createdAt: window.serverTimestamp()
+                };
+
+                await window.addDoc(window.collection(window.db, 'RatingsAndReview'), reviewData);
+                
+                alert('Review submitted successfully!');
+                
+                // Reset form
+                selectedRating = 0;
+                document.getElementById('riderSelect').value = '';
+                document.getElementById('reviewText').value = '';
+                document.querySelectorAll('.star').forEach(star => star.classList.remove('active'));
+                document.getElementById('ratingText').textContent = 'Select a rating';
+                document.getElementById('ratingText').style.color = '#666';
+                
+            } catch (error) {
+                console.error('Error submitting review:', error);
+                alert('Error submitting review: ' + error.message);
+            }
+        };
+    </script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+# Block directory listing
+Options -Indexes
+
+# Deny access to config files
+<Files "config.php">
+    Require all denied
+</Files>
+
+<Files "project.json">
+    Require all denied
+</Files>
+
+# Block ALL PHP files in root (only api/ folder should be accessible)
+<FilesMatch "\.php$">
+    Require all denied
+</FilesMatch>
+
+# Block all .json files
+<FilesMatch "\.json$">
+    Require all denied
+</FilesMatch>

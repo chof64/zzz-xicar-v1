@@ -1,0 +1,29 @@
+{
+	"folders": [
+		{
+			"path": ".."
+		},
+		{
+			"path": "../../Xicar backend"
+		},
+		{
+			"path": "../../Xicar Driver"
+		},
+		{
+			"path": "../../XicarAdminDashboard"
+		},
+		{
+			"path": "../../../Projects-1/Xicar Semi Admin"
+		},
+		{
+			"path": "../../Xicar-Web"
+		},
+		{
+			"path": "../../XicarHome"
+		},
+		{
+			"path": "../../xicar-server"
+		}
+	],
+	"settings": {}
+}

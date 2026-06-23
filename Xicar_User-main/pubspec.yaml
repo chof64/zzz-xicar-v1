@@ -1,0 +1,138 @@
+name: xicar_user
+description: "Xicar - Your Trusted Ride Partner"
+publish_to: 'none'
+version: 1.0.43+2100000012 # versionCode must be < 2147483647 (int32) AND > last upload 2100000009
+
+environment:
+  sdk: ^3.9.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  google_maps_flutter: ^2.13.1
+  geocoding: ^3.0.0
+  geolocator: ^12.0.0
+  permission_handler: ^11.3.1
+  # Firebase dependencies
+  firebase_core: ^3.6.0
+  firebase_auth: ^5.3.1
+  cloud_firestore: ^5.4.3
+  cloud_functions: ^5.1.3  # For calling secure Cloud Functions
+  firebase_storage: ^12.3.2
+  firebase_messaging: ^15.1.4
+  # Local notifications for foreground messages
+  flutter_local_notifications: ^17.0.0
+  # Image handling
+  image_picker: ^1.1.2
+  http: ^1.2.2
+  # Shared preferences for remembering login
+  shared_preferences: ^2.3.2
+  flutter_secure_storage: ^9.2.4
+  safe_device: ^1.1.8
+  freerasp: ^7.5.1
+  # Additional UI
+  cached_network_image: ^3.4.1
+  # Date formatting
+  intl: ^0.19.0
+  # WebView for payment integration
+  webview_flutter: ^4.4.2
+  # URL launcher for phone calls and external links
+  url_launcher: ^6.2.4
+  # Deep linking for payment redirects
+  app_links: ^6.3.4
+  # Device info for login security
+  device_info_plus: ^11.0.0
+  # Package info for version comparison
+  package_info_plus: ^8.0.0
+  # elliecode — Google Play in-app immediate update (Android)
+  in_app_update: ^4.2.3
+  # Share functionality
+  share_plus: ^10.1.3
+  # QR code generation for payment
+  qr_flutter: ^4.1.0
+  # Animated Splash Screen
+  animated_splash_screen: ^1.3.0
+  lottie: ^3.0.0
+  # Audio recording for safety feature
+  record: ^6.2.0
+  # Video player for splash screen
+  video_player: ^2.8.6
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  flutter_launcher_icons: ^0.13.1
+  flutter_native_splash: ^2.4.0
+
+flutter:
+  uses-material-design: true
+  
+  assets:
+    - assets/sounds/driver_arrived.wav
+    - lib/images/logo.png
+    - lib/images/appicon.png
+    - assets/images/user updated.png
+    - assets/images/taxiicon.jpg
+    - assets/images/suvicon.png
+    - assets/images/car.png
+    - assets/images/carmarker.png
+    - assets/images/NEWCARMARKER.png
+    - assets/images/mainlogo.png
+    - assets/images/userlocationicon.png
+    - assets/images/driver.glb
+    - assets/images/driver logo.png
+    - assets/images/driver logo copy.png
+    - assets/images/gcash.png
+    - assets/images/maya.png
+    - assets/images/card_icon.png
+    - assets/images/cash-removebg-preview.png
+    - assets/images/Car loading page.json
+    - assets/images/LoadingAnimation.json
+    - assets/images/xicar_splash.mp4
+    - assets/images/banner.png
+    - assets/images/successreferral.json
+    - assets/images/failedreferral.json
+    - assets/images/Share.json
+    - assets/images/customersupport.json
+    - assets/images/empty_ghost.json
+    - assets/images/newloading.json
+    - assets/images/Welcome_Animation.json
+    - assets/images/update.json
+    - assets/images/qrph.png
+    - assets/images/farebreakdownloading.json
+    - assets/images/cariconnew.png
+    - assets/images/caricon/front.png
+    - assets/images/caricon/back.png
+    - assets/images/caricon/left.png
+    - assets/images/caricon/right.png
+    - assets/images/HbK5GeieKT.json
+    - Car loading page.json
+    - Car animation.json
+    - lib/images/ken.jpg
+    - lib/images/ellie.jpg
+
+# App Icon Configuration
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/images/newlogo.jpg"
+  adaptive_icon_background: "#FFFFFF"
+  adaptive_icon_foreground: "assets/images/newlogo.jpg"
+  remove_alpha_ios: true
+
+# Splash Screen Configuration - WHITE BACKGROUND WITH TEXT
+flutter_native_splash:
+  color: "#FFFFFF"  # White background
+  image: lib/images/logo.png  # This will show "Xicar Taxi" 
+  android_gravity: center
+  ios_content_mode: center
+  fullscreen: true
+  
+  android_12:
+    image: lib/images/logo.png
+    icon_background_color: "#FFFFFF"  # White background for Android 12+
+  
+  android: true
+  ios: true
+  web: false

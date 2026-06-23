@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Firebase Configuration -->
+    <string name="google_app_id">1:801407203269:android:6772c33c55b608b60a7dac</string>
+    <string name="google_api_key">AIzaSyAtdO5i7NDOPTLJoBOZWqCrdgigNBAjFk4</string>
+    <string name="firebase_database_url">https://xicarv2-default-rtdb.firebaseio.com</string>
+    <string name="google_crash_reporting_api_key">AIzaSyAtdO5i7NDOPTLJoBOZWqCrdgigNBAjFk4</string>
+    <string name="project_id">xicarv2</string>
+</resources>

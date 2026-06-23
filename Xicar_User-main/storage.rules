@@ -1,0 +1,119 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Profile images - users can read/write their own images
+    match /profile_images/{userId}/{allPaths=**} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Rider documents (for driver application documents)
+    match /rider_documents/{userId}/{allPaths=**} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Rider profile images
+    match /rider_profile_images/{userId}/{allPaths=**} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Rider profiles - for profile images uploaded during registration
+    match /rider_profiles/{fileName} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null
+                   && request.resource.size < 10 * 1024 * 1024
+                   && request.resource.contentType.matches('image/.*');
+    }
+
+    // Allow all authenticated users to read any profile image (for viewing other users)
+    match /profile_images/{allPaths=**} {
+      allow read: if request.auth != null;
+    }
+
+    // Live chat images - any authenticated user can send images in chats
+    match /chat_images/{chatId}/{allPaths=**} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null
+                   && request.resource.size < 5 * 1024 * 1024
+                   && request.resource.contentType.matches('image/.*');
+    }
+
+    // Allow all authenticated users to read chat images (for agents)
+    match /chat_images/{allPaths=**} {
+      allow read: if request.auth != null;
+    }
+
+    // Audio recordings - any authenticated user can upload/read safety recordings
+    match /audio_recordings/{bookingId}/{allPaths=**} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null
+                   && request.resource.size < 10 * 1024 * 1024;
+    }
+
+    // Driver ticket photos - drivers can upload evidence for their reports
+    match /driver_tickets/{userId}/{allPaths=**} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && request.auth.uid == userId
+                   && request.resource.size < 10 * 1024 * 1024
+                   && request.resource.contentType.matches('image/.*');
+    }
+
+    // Found item photos - drivers can upload photos of found items
+    match /found_items/{userId}/{allPaths=**} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && request.auth.uid == userId
+                   && request.resource.size < 10 * 1024 * 1024
+                   && request.resource.contentType.matches('image/.*');
+    }
+
+    // Trip issue evidence photos
+    match /trip_issues/{userId}/{allPaths=**} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && request.auth.uid == userId
+                   && request.resource.size < 10 * 1024 * 1024
+                   && request.resource.contentType.matches('image/.*');
+    }
+
+    // 🏨 XICAR Stays — merchant verification document photos. Each merchant
+    // uploads to their own folder; the photos are read-only by the merchant
+    // (admins read via the Firebase console / Admin SDK).
+    match /xicarStays/{userId}/verification/{requirementId}/{allPaths=**} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow write: if request.auth != null && request.auth.uid == userId
+                   && request.resource.size < 10 * 1024 * 1024
+                   && request.resource.contentType.matches('image/.*');
+    }
+
+    // 🛏️ XICAR Stays — room listing photos. The merchant uploads photos
+    // for each room they publish; guests browsing the catalog need to
+    // read them, so reads are open to any authenticated user. Writes
+    // remain restricted to the owning merchant.
+    //   xicarStays/{uid}/rooms/{roomId}/<idx>.jpg
+    match /xicarStays/{userId}/rooms/{roomId}/{allPaths=**} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && request.auth.uid == userId
+                   && request.resource.size < 10 * 1024 * 1024
+                   && request.resource.contentType.matches('image/.*');
+    }
+
+    // 👤 XICAR Stays — merchant profile avatar at
+    //   xicarStays/{uid}/profile/avatar.jpg
+    // Reads are open to any authenticated user (so guests can see the
+    // host's face on a listing); writes are restricted to the owner.
+    match /xicarStays/{userId}/profile/{allPaths=**} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && request.auth.uid == userId
+                   && request.resource.size < 5 * 1024 * 1024
+                   && request.resource.contentType.matches('image/.*');
+    }
+
+    // Deny everything else
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
+

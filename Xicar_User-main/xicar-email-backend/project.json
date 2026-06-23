@@ -1,0 +1,7 @@
+{
+    "name": "xicar-email-backend",
+    "description": "XICAR Email Backend - PHPMailer for e-receipts via Hostinger (no-reply@xicar.net)",
+    "version": "1.0.0",
+    "hosting": "Hostinger File Manager",
+    "email": "no-reply@xicar.net"
+}
