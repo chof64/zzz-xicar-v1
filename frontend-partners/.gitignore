@@ -111,3 +111,5 @@ Thumbs.db
 *.dSYM.zip
 *.zip
 
+# FVM Version Cache
+.fvm/
